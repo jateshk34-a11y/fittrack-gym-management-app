@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack — Gym Management Platform</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fz_theme') === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #171717;
+      --black-deep: #171717;
+      --black-card: #292929;
+      --black-elevated: #333333;
+      --sky: #b69a67;
+      --sky-deep: #987a4d;
+      --sky-glow: rgba(182, 154, 103, 0.12);
+      --sky-glow-strong: rgba(182, 154, 103, 0.22);
+      --white: #f5f1e8;
+      --white-soft: #f5f1e8;
+      --white-muted: #b8b1a5;
+      --white-dim: #8e887e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--black-deep);
+      color: var(--white);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(182,154,103,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(182,154,103,0.035) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Ambient sky glow aura */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 850px;
+      height: 520px;
+      background: radial-gradient(ellipse, rgba(182,154,103,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .login-wrapper {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+      min-height: 100vh;
+    }
+
+    /* ---- BRAND ---- */
+    .brand {
+      text-align: center;
+      margin-bottom: 2.75rem;
+      animation: fadeInDown 0.5s ease;
+    }
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--sky-deep), var(--sky));
+      border-radius: 20px;
+      font-size: 2rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 8px 24px var(--sky-glow);
+    }
+    .brand h1 {
+      font-size: 2.3rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--white), var(--sky));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.35rem;
+    }
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--white-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ---- ROLE TILES ---- */
+    .role-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 840px;
+      margin-bottom: 2rem;
+      animation: fadeInUp 0.5s ease 0.1s both;
+    }
+
+    .role-tile {
+      cursor: pointer;
+      background: var(--black-card);
+      border: 1.5px solid rgba(182,154,103,0.2);
+      border-radius: 20px;
+      padding: 2.25rem 1.5rem;
+      text-align: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .role-tile::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent, var(--sky-glow));
+      opacity: 0;
+      transition: opacity 0.3s;
+      border-radius: inherit;
+    }
+    .role-tile:hover::before,
+    .role-tile.selected::before { opacity: 1; }
+
+    .role-tile:hover {
+      border-color: var(--sky);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 32px rgba(0,0,0,0.18), 0 0 0 1px var(--sky);
+    }
+    .role-tile.selected {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 1px var(--sky), 0 16px 32px rgba(0,0,0,0.18);
+      transform: translateY(-5px);
+    }
+
+    .tile-emoji {
+      font-size: 2.8rem;
+      margin-bottom: 1rem;
+      display: block;
+      filter: none;
+    }
+    .tile-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--white);
+      margin-bottom: 0.4rem;
+    }
+    .tile-desc {
+      font-size: 0.78rem;
+      color: var(--white-muted);
+      line-height: 1.5;
+    }
+    .tile-badge {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.25rem 0.85rem;
+      background: var(--sky-glow);
+      border: 1px solid rgba(182,154,103,0.3);
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--sky);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ---- LOGIN FORM CARD ---- */
+    .login-card {
+      background: var(--black-card);
+      border: 1.5px solid rgba(182,154,103,0.24);
+      border-radius: 24px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 450px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.7), 0 0 60px var(--sky-glow);
+      animation: slideIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      display: none;
+    }
+    .login-card.visible { display: block; }
+
+    .card-role-header {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid rgba(182,154,103,0.18);
+    }
+    .card-role-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--sky-glow);
+      border: 1px solid rgba(182,154,103,0.3);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+    .card-role-info h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+    .card-role-info p {
+      font-size: 0.74rem;
+      color: var(--white-muted);
+      margin-top: 0.15rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.35rem;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--sky);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+    }
+    .form-input {
+      width: 100%;
+      background: var(--black-elevated);
+      border: 1.5px solid rgba(182,154,103,0.2);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      color: var(--white);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px var(--sky-glow);
+    }
+    .form-input::placeholder { color: var(--white-dim); }
+
+    .input-wrapper {
+      position: relative;
+    }
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--white-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: inherit;
+      padding: 4px;
+    }
+    .toggle-pwd-btn:hover { color: var(--sky); }
+
+    .btn-login {
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, var(--sky-deep), var(--sky));
+      border: none;
+      border-radius: 12px;
+      color: var(--black);
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: 0.02em;
+      margin-top: 0.5rem;
+      box-shadow: 0 8px 24px var(--sky-glow-strong);
+    }
+    .btn-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px var(--sky-glow-strong);
+    }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: none;
+      border: none;
+      color: var(--white-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      margin-bottom: 1.5rem;
+      transition: color 0.2s;
+    }
+    .btn-back:hover { color: var(--sky); }
+
+    .error-msg {
+      background: rgba(245,241,232,0.06);
+      border: 1px solid rgba(182,154,103,0.3);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.82rem;
+      color: var(--white-soft);
+      margin-bottom: 1.25rem;
+      display: none;
+      animation: shake 0.35s ease;
+      line-height: 1.4;
+    }
+    .error-msg.visible { display: block; }
+
+    .portal-info-box {
+      margin-top: 1.5rem;
+      background: rgba(182,154,103,0.05);
+      border: 1px solid rgba(182,154,103,0.14);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.74rem;
+      color: var(--white-muted);
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .login-footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.74rem;
+      color: var(--white-dim);
+    }
+    .login-footer strong { color: var(--sky); }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60% { transform: translateX(-6px); }
+      40%,80% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 640px) {
+      .role-tiles { grid-template-columns: 1fr; max-width: 420px; }
+      .brand h1 { font-size: 1.85rem; }
+    }
+  </style>
+  <link rel="stylesheet" href="entry.css?v=1.7">
+</head>
+<body>
+  <main class="entry-shell">
+      <header class="entry-header">
+        <a class="entry-brand" href="#top" aria-label="FitTrack home">
+          <span class="brand-mark" aria-hidden="true">F</span>
+          <span class="brand-copy">
+            <span class="brand-name">FITTRACK <small>FITZONE GYM</small></span>
+            <span class="entry-tagline">Membership, Fee &amp; Attendance Management System</span>
+          </span>
+        </a>
+        <div class="entry-header-actions">
+          <a class="header-login-link" href="#portal-selection" id="entry-header-link">Choose your portal <span aria-hidden="true">↗</span></a>
+          <button class="entry-theme-toggle" id="entry-theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode">
+            <span class="entry-theme-icon entry-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg></span>
+            <span class="entry-theme-icon entry-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.6 8.6 0 1 0 20.4 15.2Z"></path></svg></span>
+            <span id="entry-theme-label">Light mode</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="step-role-select" class="entry-step">
+
+      <section class="hero-section" id="top">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> GYM MANAGEMENT, MADE CLEAR</p>
+          <h1>Manage your<br><span>fitness journey.</span></h1>
+          <p class="hero-description">
+            FitTrack brings membership administration, payments, attendance and personal training into one connected workspace for FitZone Gym.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-link" href="#portal-selection">Explore the portals <span aria-hidden="true">↓</span></a>
+            <a class="secondary-link" href="#about-fittrack">How FitTrack works</a>
+          </div>
+          <div class="hero-proof">
+            <span class="proof-mark" aria-hidden="true">✓</span>
+            <span>One connected system for administrators, members and trainers</span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-label="Monochrome fitness-inspired platform illustration" role="img">
+          <div class="visual-frame">
+            <div class="visual-topline"><span>FITZONE / PLATFORM</span><span>01 — 03</span></div>
+            <svg class="barbell-art" viewBox="0 0 520 340" role="presentation" aria-hidden="true">
+              <defs>
+                <linearGradient id="steel" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stop-color="var(--entry-accent)"/>
+                  <stop offset="1" stop-color="var(--entry-muted)"/>
+                </linearGradient>
+              </defs>
+              <g fill="none" stroke="url(#steel)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M66 170h388" stroke-width="14"/>
+                <path d="M119 118v104M91 132v76M401 118v104M429 132v76" stroke-width="18"/>
+                <path d="M119 118h-28M119 222H91M401 118h28M401 222h28" stroke-width="12"/>
+                <circle cx="260" cy="170" r="118" stroke="var(--entry-border)" stroke-width="1"/>
+                <circle cx="260" cy="170" r="95" stroke="var(--entry-border)" stroke-width="1"/>
+                <path d="M222 182l25 25 54-62" stroke="var(--entry-accent)" stroke-width="10"/>
+              </g>
+            </svg>
+            <div class="visual-caption">
+              <span class="caption-index">01</span>
+              <span><strong>Connected operations</strong><small>Membership to training, in one place.</small></span>
+            </div>
+            <div class="visual-coordinate">35°41' / FITTRACK</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="about-section content-section" id="about-fittrack">
+        <div class="section-heading">
+          <p class="eyebrow"><span class="eyebrow-line"></span> ABOUT FITTRACK</p>
+          <h2>Built around the way a gym runs.</h2>
+        </div>
+        <div class="about-copy">
+          <p>FitTrack is a gym management platform that connects everyday administration with the member and trainer experience.</p>
+          <p>Administrators manage membership records, plans, payments, trainers, sessions and attendance. Members follow their own membership and training activity, while trainers coordinate assigned members, workouts and sessions.</p>
+        </div>
+      </section>
+
+      <section class="content-section services-section" id="facilities">
+        <div class="section-heading section-heading-row">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> SERVICES &amp; OPERATIONS</p><h2>Everything your team needs to stay in sync.</h2></div>
+          <p class="section-note">Tools shown here are supported by the FitTrack application.</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card"><span class="service-icon">01</span><h3>Membership Plans</h3><p>Manage plan options, pricing, duration and active memberships.</p></article>
+          <article class="service-card"><span class="service-icon">02</span><h3>Member Management</h3><p>Register members and maintain their profiles and assigned plans.</p></article>
+          <article class="service-card"><span class="service-icon">03</span><h3>Payment Records</h3><p>Record fees, review payment history and process membership renewals.</p></article>
+          <article class="service-card"><span class="service-icon">04</span><h3>Personal Training</h3><p>Assign trainers and schedule sessions with booking conflict checks.</p></article>
+          <article class="service-card"><span class="service-icon">05</span><h3>Workout Plans</h3><p>Create assigned routines and let members log completed exercises.</p></article>
+          <article class="service-card"><span class="service-icon">06</span><h3>Attendance Tracking</h3><p>Record check-ins and verify access against membership status.</p></article>
+          <article class="service-card"><span class="service-icon">07</span><h3>Trainer Management</h3><p>Maintain trainer profiles and view assigned member information.</p></article>
+          <article class="service-card"><span class="service-icon">08</span><h3>Dashboard &amp; Reports</h3><p>Review live operational statistics and database-backed charts.</p></article>
+        </div>
+      </section>
+
+      <section class="platform-section content-section">
+        <div class="platform-intro">
+          <p class="eyebrow"><span class="eyebrow-line"></span> ONE PLATFORM, THREE PERSPECTIVES</p>
+          <h2>Tools shaped for each role.</h2>
+          <p>Each account sees the pages and records relevant to its role, with shared gym data managed through one platform.</p>
+        </div>
+        <div class="platform-list">
+          <div><span>01 / ADMIN</span><strong>Management and reporting</strong><p>Members, plans, payments, trainers, sessions and attendance.</p></div>
+          <div><span>02 / MEMBER</span><strong>Personal membership and training</strong><p>Profile, membership, payments, workouts and sessions.</p></div>
+          <div><span>03 / TRAINER</span><strong>Coaching and member coordination</strong><p>Assigned members, sessions, attendance and workout plans.</p></div>
+        </div>
+      </section>
+
+      <section class="portal-section content-section" id="portal-selection">
+        <div class="section-heading section-heading-row">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> GET STARTED</p><h2>Choose your FitTrack portal.</h2></div>
+          <p class="section-note">Sign in with the credentials provided for your account.</p>
+        </div>
+        <div class="role-tiles">
+          <article class="portal-card">
+            <span class="portal-number">01</span><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h3m2 0h3m-8 4h3m2 0h3m-8 4h3m2 0h3"></path></svg></span>
+            <div class="tile-title">Admin Portal</div>
+            <div class="tile-desc">Manage members, payments, trainers, plans, sessions and attendance.</div>
+            <a class="tile-badge role-tile" href="login.html?portal=admin" data-role="admin">Admin Login <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="portal-card">
+            <span class="portal-number">02</span><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></span>
+            <div class="tile-title">Member Portal</div>
+            <div class="tile-desc">View membership, payments, attendance, workout plans and sessions.</div>
+            <a class="tile-badge role-tile" href="login.html?portal=member" data-role="member">Member Login <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="portal-card">
+            <span class="portal-number">03</span><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4m4-7v10m8-10v10m4-7v4M2 12h20"></path></svg></span>
+            <div class="tile-title">Trainer Portal</div>
+            <div class="tile-desc">Coordinate assigned members, training sessions, attendance and workouts.</div>
+            <a class="tile-badge role-tile" href="login.html?portal=trainer" data-role="trainer">Trainer Login <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section id="login-card" class="login-card" aria-labelledby="card-title" aria-hidden="true">
+      <button class="btn-back" onclick="goBack()">← Back to FitTrack</button>
+      <div class="card-role-header">
+        <div class="card-role-icon" id="card-icon">▦</div>
+        <div class="card-role-info">
+          <h3 id="card-title">Portal Login</h3>
+          <p id="card-subtitle">Please enter your assigned credentials to proceed</p>
+        </div>
+      </div>
+      <div id="login-error" class="error-msg" role="alert"></div>
+      <form id="login-form" onsubmit="submitLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="inp-login-id" id="lbl-login-id">Login ID</label>
+          <input type="text" id="inp-login-id" class="form-input" placeholder="e.g. FZ-MEM-001" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inp-password">Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="inp-password" class="form-input" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="toggle-pwd-btn" onclick="togglePasswordVisibility(this)" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-login" id="btn-login-submit"><span class="login-button-label">Sign In Securely</span><span class="login-button-arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="portal-info-box" id="portal-info">Credentials are authenticated against the live database with role enforcement.</div>
+    </section>
+  </main>
+
+  <footer class="login-footer">
+    <a class="footer-brand" href="#top">FITTRACK</a>
+    <span>FitZone Gym Management System</span>
+    <span>&copy; 2026</span>
+  </footer>
+
+  <script>
+    const API = `http://${window.location.hostname || 'localhost'}:8000/api`;
+    let selectedRole = null;
+    let roleTransitionTimer = null;
+
+    function scrollBehavior() {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    }
+
+    const roleConfig = {
+      admin: {
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h3m2 0h3m-8 4h3m2 0h3m-8 4h3m2 0h3"></path></svg>',
+        title: 'Admin Portal Login',
+        subtitle: 'Enter your administrator credentials',
+        placeholder: 'Enter Admin ID (e.g. FZ-ADMIN-001)',
+        info: 'Administrator access grants full management over members, payments, and analytics.'
+      },
+      member: {
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>',
+        title: 'Member Portal Login',
+        subtitle: 'Enter your assigned Member ID and password',
+        placeholder: 'Enter Member ID (e.g. FZ-MEM-001)',
+        info: 'New members receive their Login ID & password upon enrollment at the gym reception.'
+      },
+      trainer: {
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-7v10m8-10v10m4-7v4M2 12h20"></path></svg>',
+        title: 'Trainer Portal Login',
+        subtitle: 'Enter your trainer credentials',
+        placeholder: 'Enter Trainer ID (e.g. FZ-TRN-001)',
+        info: 'Trainers can view their schedule, session bookings, and assigned trainees.'
+      }
+    };
+
+    function selectRole(role, el) {
+      selectedRole = role;
+      document.body.dataset.loginPortal = role;
+      document.querySelectorAll('.role-tile').forEach(t => t.classList.remove('selected'));
+      el.classList.add('selected');
+
+      const cfg = roleConfig[role];
+      document.getElementById('card-icon').innerHTML = cfg.icon;
+      document.getElementById('card-title').textContent = cfg.title;
+      document.getElementById('card-subtitle').textContent = cfg.subtitle;
+      document.getElementById('inp-login-id').placeholder = cfg.placeholder;
+      document.getElementById('portal-info').textContent = cfg.info;
+
+      document.getElementById('login-error').classList.remove('visible');
+      document.getElementById('inp-login-id').value = '';
+      document.getElementById('inp-password').value = '';
+
+      const step = document.getElementById('step-role-select');
+      step.classList.add('is-leaving');
+      clearTimeout(roleTransitionTimer);
+      roleTransitionTimer = setTimeout(() => {
+        step.style.display = 'none';
+        step.classList.remove('is-leaving');
+        const loginCard = document.getElementById('login-card');
+        loginCard.classList.add('visible');
+        loginCard.setAttribute('aria-hidden', 'false');
+        document.getElementById('entry-header-link').innerHTML = 'Back to portals <span aria-hidden="true">←</span>';
+        loginCard.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        document.getElementById('inp-login-id').focus();
+      }, 220);
+    }
+
+    function goBack() {
+      const step = document.getElementById('step-role-select');
+      const loginCard = document.getElementById('login-card');
+      clearTimeout(roleTransitionTimer);
+      step.classList.remove('is-leaving');
+      loginCard.classList.add('is-leaving');
+      setTimeout(() => {
+        loginCard.classList.remove('visible', 'is-leaving');
+        loginCard.setAttribute('aria-hidden', 'true');
+        step.style.display = '';
+        step.classList.add('is-entering');
+        requestAnimationFrame(() => step.classList.remove('is-entering'));
+        document.getElementById('portal-selection').scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      }, 180);
+      document.querySelectorAll('.role-tile').forEach(t => t.classList.remove('selected'));
+      selectedRole = null;
+      delete document.body.dataset.loginPortal;
+      document.getElementById('entry-header-link').innerHTML = 'Choose your portal <span aria-hidden="true">↗</span>';
+    }
+
+    function handleEntryHeaderLink(event) {
+      if (!selectedRole && !document.getElementById('login-card').classList.contains('visible')) return true;
+      event.preventDefault();
+      goBack();
+      return false;
+    }
+
+    function setupEntryThemeToggle() {
+      const toggle = document.getElementById('entry-theme-toggle');
+      const label = document.getElementById('entry-theme-label');
+      if (!toggle || !label) return;
+
+      const updateToggle = () => {
+        const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const nextTheme = theme === 'dark' ? 'light' : 'dark';
+        const action = `Switch to ${nextTheme} mode`;
+        label.textContent = `${nextTheme[0].toUpperCase()}${nextTheme.slice(1)} mode`;
+        toggle.setAttribute('aria-label', action);
+        toggle.setAttribute('title', action);
+        toggle.setAttribute('aria-pressed', String(theme === 'light'));
+      };
+
+      toggle.addEventListener('click', () => {
+        const nextTheme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = nextTheme;
+        try {
+          localStorage.setItem('fz_theme', nextTheme);
+        } catch (err) {
+          console.error('Unable to save the theme preference:', err);
+        }
+        updateToggle();
+      });
+      updateToggle();
+    }
+
+    function togglePasswordVisibility(btn) {
+      const inp = document.getElementById('inp-password');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btn) {
+          btn.textContent = 'Hide';
+          btn.setAttribute('aria-label', 'Hide password');
+          btn.setAttribute('aria-pressed', 'true');
+        }
+      } else {
+        inp.type = 'password';
+        if (btn) {
+          btn.textContent = 'Show';
+          btn.setAttribute('aria-label', 'Show password');
+          btn.setAttribute('aria-pressed', 'false');
+        }
+      }
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login-submit');
+      const errEl = document.getElementById('login-error');
+      const loginId = document.getElementById('inp-login-id').value.trim();
+      const password = document.getElementById('inp-password').value;
+
+      if (!selectedRole || !loginId || !password) return;
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="login-spinner" aria-hidden="true"></span><span>Authenticating…</span>';
+      errEl.classList.remove('visible');
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ login_id: loginId, password: password, role: selectedRole })
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.detail || 'Login failed. Please verify your credentials.');
+        }
+
+        const data = await res.json();
+
+        // Save session state
+        sessionStorage.setItem('fz_token', data.token);
+        sessionStorage.setItem('fz_role', data.role);
+        sessionStorage.setItem('fz_login_id', data.login_id);
+        sessionStorage.setItem('fz_display_name', data.display_name);
+        sessionStorage.setItem('fz_linked_id', data.linked_id || '');
+
+        btn.innerHTML = '<span aria-hidden="true">✓</span><span>Verified! Entering Dashboard…</span>';
+
+        setTimeout(() => {
+          window.location.href = 'index.html?v=5.0';
+        }, 400);
+
+      } catch (err) {
+        const message = err instanceof TypeError
+          ? `Cannot reach the FitTrack API at ${API}. Make sure the backend is running on port 8000.`
+          : err.message;
+        errEl.textContent = '⚠ ' + message;
+        errEl.classList.add('visible');
+        btn.disabled = false;
+        btn.innerHTML = '<span class="login-button-label">Sign In Securely</span><span class="login-button-arrow" aria-hidden="true">→</span>';
+      }
+    }
+
+    // Auto-detect portal if URL has ?portal=member or ?portal=trainer or ?portal=admin
+    window.addEventListener('DOMContentLoaded', () => {
+      setupEntryThemeToggle();
+      document.getElementById('entry-header-link').addEventListener('click', handleEntryHeaderLink);
+      const urlParams = new URLSearchParams(window.location.search);
+      const portalParam = urlParams.get('portal');
+      if (portalParam && ['admin', 'member', 'trainer'].includes(portalParam)) {
+        const tile = document.querySelector(`.role-tile[data-role="${portalParam}"]`);
+        if (tile) selectRole(portalParam, tile);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitZone Gym — Management System</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fz_theme') === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=5.0">
+</head>
+<body data-portal="admin">
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 10v4m4-7v10m8-10v10m4-7v4M2 12h20"></path></svg>
+        </div>
+        <div class="brand-titles">
+          <h1>FitTrack <span class="badge-tag">FitZone Gym</span></h1>
+          <span class="brand-tagline">Membership, Fee &amp; Attendance Management System</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-sky-outline mobile-nav-toggle" id="mobile-nav-toggle" type="button" aria-controls="nav-tabs" aria-expanded="false">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+        <div id="connection-status" class="status-badge online">
+          <span class="status-dot"></span>
+          <span id="status-text">Connected</span>
+        </div>
+
+        <button class="btn btn-theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode">
+          <span class="theme-toggle-icon theme-icon-sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+          </span>
+          <span class="theme-toggle-icon theme-icon-moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.6 8.6 0 1 0 20.4 15.2Z"></path></svg>
+          </span>
+          <span id="theme-toggle-label">Light mode</span>
+        </button>
+
+        <!-- User Info Pill -->
+        <div class="user-pill" id="user-pill">
+          <span class="user-role-badge" id="user-role-badge">Admin</span>
+          <span id="user-display-name">FitZone Administrator</span>
+        </div>
+
+        <!-- Role-based action buttons -->
+        <div id="admin-actions" class="role-actions hidden">
+          <button id="btn-quick-checkin" class="btn btn-sky-outline"><span class="header-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v16H4z"></path><path d="m8 13 2.5 2.5L16 10M8 2v5m8-5v5"></path></svg></span> Check-In</button>
+          <button id="btn-open-payment-modal" class="btn btn-sky-outline"><span class="header-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18m-14 5h4"></path></svg></span> Collect Fee</button>
+          <button id="btn-open-member-modal" class="btn btn-sky"><span>+</span> Enroll Member</button>
+        </div>
+
+        <button class="btn btn-logout" id="btn-logout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-container">
+    <!-- Navigation Tabs (shown/hidden per role) -->
+    <nav class="nav-tabs" id="nav-tabs" aria-label="Portal navigation">
+      <!-- ADMIN TABS -->
+      <button class="nav-tab active admin-only" data-tab="dashboard">
+        <span>📊</span> Dashboard
+      </button>
+      <button class="nav-tab admin-only" data-tab="members">
+        <span>👥</span> Members <span class="count-badge" id="members-count-badge">0</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="payments">
+        <span>💳</span> Payments <span class="count-badge" id="payments-count-badge">0</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="sessions">
+        <span>🏋️</span> Sessions <span class="count-badge" id="sessions-count-badge">0</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="attendance">
+        <span>📋</span> Attendance <span class="count-badge" id="attendance-count-badge">0</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="plans">
+        <span>📑</span> Plans &amp; Trainers
+      </button>
+
+      <!-- MEMBER TABS -->
+      <button class="nav-tab member-only hidden" data-tab="my-overview">
+        <span>🏠</span> Dashboard
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-profile">
+        <span>👤</span> My Profile
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-membership">
+        <span>⭐</span> My Membership
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-payments">
+        <span>💳</span> Payments
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-attendance">
+        <span>📋</span> Attendance
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-workout">
+        <span>💪</span> Workout Plans
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-sessions">
+        <span>🏋️</span> Training Sessions
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-progress">
+        <span>📈</span> Progress &amp; Goals
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-notifications">
+        <span>🔔</span> Notifications
+      </button>
+      <button class="nav-tab member-only hidden" data-tab="my-support">
+        <span>💬</span> Support Center
+      </button>
+
+      <!-- TRAINER TABS -->
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-overview">
+        <span>🏠</span> Dashboard
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-profile">
+        <span>👤</span> My Profile
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-members">
+        <span>👥</span> Assigned Members
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-sessions">
+        <span>📅</span> Training Sessions
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-attendance">
+        <span>📋</span> Attendance
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-workout-creator">
+        <span>💪</span> Workout Plans
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-progress">
+        <span>📊</span> Trainee Progress
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-availability">
+        <span>⏰</span> Availability Manager
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-library">
+        <span>📚</span> Workout Library
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-announcements">
+        <span>📢</span> Announcements
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-history">
+        <span>📜</span> Session History
+      </button>
+      <button class="nav-tab trainer-only hidden" data-tab="trainer-notifications">
+        <span>🔔</span> Notifications
+      </button>
+    </nav>
+
+    <div class="dashboard-content" id="dashboard-content">
+    <!-- ==================== ADMIN: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-pane active admin-only">
+      <!-- KPI Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-title">Total Revenue</span>
+            <span class="metric-icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20m5-15H9.8a3.3 3.3 0 0 0 0 6.6h4.4a3.3 3.3 0 0 1 0 6.6H6"></path></svg></span>
+          </div>
+          <div class="metric-value" id="kpi-total-revenue">$0.00</div>
+          <div class="metric-subtext">Total fees collected to date</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-title">Active Members</span>
+            <span class="metric-icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-8 2 2 4-4"></path></svg></span>
+          </div>
+          <div class="metric-value metric-sky" id="kpi-active-members">0</div>
+          <div class="metric-subtext">Valid memberships in good standing</div>
+        </div>
+        <div class="metric-card card-warning-border">
+          <div class="metric-header">
+            <span class="metric-title">Expiring Soon</span>
+            <span class="metric-icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+          </div>
+          <div class="metric-value metric-white" id="kpi-expiring-members">0</div>
+          <div class="metric-subtext">Requires immediate renewal outreach</div>
+        </div>
+        <div class="metric-card card-danger-border">
+          <div class="metric-header">
+            <span class="metric-title">Expired</span>
+            <span class="metric-icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4m8-4v4m-9 5h10M9 15l6 4m0-4-6 4"></path></svg></span>
+          </div>
+          <div class="metric-value metric-muted" id="kpi-expired-members">0</div>
+          <div class="metric-subtext">Flagged at reception check-in</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-title">Today's Check-Ins</span>
+            <span class="metric-icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="18" rx="2"></rect><path d="M9 4.5h6v3H9zm-1 9 2.5 2.5L16 10"></path></svg></span>
+          </div>
+          <div class="metric-value metric-sky" id="kpi-today-checkins">0</div>
+          <div class="metric-subtext">Daily gym attendance volume</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="chart-card chart-large">
+          <div class="chart-card-header">
+            <h3>Revenue by Month</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-revenue"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Member Status</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-member-status"></canvas></div>
+        </div>
+        <div class="chart-card chart-large">
+          <div class="chart-card-header">
+            <h3>Daily Attendance — Last 7 Days</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-attendance"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Plan Popularity</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-plans"></canvas></div>
+        </div>
+        <div class="chart-card chart-full">
+          <div class="chart-card-header">
+            <h3>Trainer Session Load</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap chart-short"><canvas id="chart-trainers"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Expiry Action Center + Recent Payments -->
+      <div class="dashboard-two-column">
+        <div class="section-card">
+          <div class="card-header">
+            <div>
+              <h2>⚠️ Expiry &amp; Renewal Action Center</h2>
+              <p class="section-desc">Members due for renewal — cross-referenced with payment records.</p>
+            </div>
+          </div>
+          <div id="expiring-members-list" class="alert-list-container"></div>
+        </div>
+        <div class="section-card">
+          <div class="card-header">
+            <div>
+              <h2>💳 Recent Fee Payments</h2>
+              <p class="section-desc">Latest receipts logged into Supabase database.</p>
+            </div>
+            <button class="btn btn-text view-all-payments">View All →</button>
+          </div>
+          <div id="recent-payments-list" class="table-compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN: MEMBERS ==================== -->
+    <section id="tab-members" class="tab-pane admin-only">
+      <div class="section-card">
+        <div class="card-header flex-wrap">
+          <div>
+            <h2>FitZone Member Directory</h2>
+            <p class="section-desc">Centralized records: plans, expiry, trainers, contact info.</p>
+          </div>
+          <div class="card-controls">
+            <div class="filter-group">
+              <button class="filter-pill active" data-member-filter="ALL">All</button>
+              <button class="filter-pill" data-member-filter="ACTIVE">Active</button>
+              <button class="filter-pill" data-member-filter="EXPIRING_SOON">Expiring</button>
+              <button class="filter-pill" data-member-filter="EXPIRED">Expired</button>
+            </div>
+            <button class="btn btn-sky btn-sm" id="btn-add-member-alt">+ New Member</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Member Name</th>
+                <th>Contact</th>
+                <th>Plan &amp; Duration</th>
+                <th>Expiry Date</th>
+                <th>Assigned Trainer</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="members-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN: PAYMENTS ==================== -->
+    <section id="tab-payments" class="tab-pane admin-only">
+      <div class="section-card">
+        <div class="card-header flex-wrap">
+          <div>
+            <h2>Fee Collection &amp; Payment Ledger</h2>
+            <p class="section-desc">Audit trail of all enrollment and renewal fees.</p>
+          </div>
+          <button class="btn btn-sky btn-sm" id="btn-add-payment-alt">+ Record Payment</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Receipt #</th><th>Date</th><th>Member</th><th>Plan</th>
+                <th>Amount</th><th>Method</th><th>Type</th><th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="payments-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN: SESSIONS ==================== -->
+    <section id="tab-sessions" class="tab-pane admin-only">
+      <div class="section-card">
+        <div class="card-header flex-wrap">
+          <div>
+            <h2>Personal Training Session Schedules</h2>
+            <p class="section-desc">Prevents double-booking with real-time slot conflict detection.</p>
+          </div>
+          <button class="btn btn-sky btn-sm" id="btn-book-session">+ Book Session</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Time Slot</th><th>Trainer</th><th>Member</th><th>Focus</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN: ATTENDANCE ==================== -->
+    <section id="tab-attendance" class="tab-pane admin-only">
+      <div class="section-card">
+        <div class="card-header flex-wrap">
+          <div>
+            <h2>Daily Attendance Register</h2>
+            <p class="section-desc">Entrance sign-in log cross-referenced with live membership status.</p>
+          </div>
+          <button class="btn btn-sky-outline btn-sm" id="btn-quick-checkin-alt">⚡ Quick Check-In</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Check-In Time</th><th>Member Name</th><th>Status at Check-In</th>
+                <th>Plan Expiry</th><th>Entrance Decision</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN: PLANS & TRAINERS ==================== -->
+    <section id="tab-plans" class="tab-pane admin-only">
+      <div class="plans-trainers-grid">
+        <div class="section-card">
+          <div class="card-header">
+            <h2>Membership Plans</h2>
+            <button class="btn btn-sky-outline btn-sm" id="btn-add-plan">+ New Plan</button>
+          </div>
+          <div id="plans-container" class="plans-grid"></div>
+        </div>
+        <div class="section-card">
+          <div class="card-header">
+            <h2>Gym Trainers</h2>
+            <button class="btn btn-sky-outline btn-sm" id="btn-add-trainer">+ New Trainer</button>
+          </div>
+          <div id="trainers-container" class="trainers-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MEMBER PORTAL (10 FULL FEATURES) ==================== -->
+
+    <!-- Feature 1 & 8: My Overview & Digital Membership Card -->
+    <section id="tab-my-overview" class="tab-pane member-only hidden">
+      <div class="metrics-grid" id="member-kpi-grid"></div>
+
+      <!-- Member Dynamic Analytics Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>My Gym Check-In Activity</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-member-attendance"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>My Training Sessions Breakdown</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-member-sessions"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>My Payment History</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-member-payments"></canvas></div>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;" class="dashboard-two-column">
+        <!-- Digital Membership Card -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>💳 Digital Membership Card</h2>
+          </div>
+          <div class="membership-card-digital">
+            <div class="card-brand-row">
+              <div class="card-brand-title">⚡ FitTrack <span>FitZone</span></div>
+              <div class="card-chip"></div>
+            </div>
+            <div class="card-number-display" id="card-disp-login-id">FZ-MEM-000</div>
+            <div class="card-details-grid">
+              <div>
+                <span class="card-label-small">Cardholder</span>
+                <div class="card-value-prominent" id="card-disp-name">—</div>
+              </div>
+              <div>
+                <span class="card-label-small">Plan</span>
+                <div class="card-value-prominent" id="card-disp-plan">—</div>
+              </div>
+              <div>
+                <span class="card-label-small">Expires</span>
+                <div class="card-value-prominent" id="card-disp-expiry">—</div>
+              </div>
+            </div>
+            <div style="margin-top:1.25rem; display:flex; justify-content:space-between; align-items:center;">
+              <span id="card-disp-status" class="badge-status badge-active">ACTIVE</span>
+              <span class="text-sm font-mono" style="color:var(--sky);">VERIFIED FITZONE MEMBER</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Renewal Countdown Banner & Quick Sessions -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>⏳ Membership Status</h2>
+            <button class="btn btn-sky btn-sm" onclick="activateTab('my-membership')">Renew Now</button>
+          </div>
+          <div style="padding:1.5rem; background:var(--black-elev); border-radius:var(--radius-md); border:1px solid var(--border); text-align:center;">
+            <div class="text-sm text-muted font-bold">DAYS REMAINING IN CURRENT CYCLE</div>
+            <div id="member-days-remaining-num" style="font-size:3.5rem; font-weight:900; color:var(--sky); line-height:1.2; margin:0.5rem 0;">—</div>
+            <div id="member-status-explanation" class="text-sm text-muted">Your membership is in active good standing.</div>
+          </div>
+          <div style="margin-top:1.25rem;">
+            <div class="card-header" style="margin-bottom:0.5rem;"><h3>📅 Next Training Session</h3></div>
+            <div id="member-next-session-box" class="text-sm text-muted" style="padding:0.75rem; background:var(--black-card); border-radius:var(--radius-sm); border:1px solid var(--border);">
+              No sessions scheduled for today.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card" style="margin-top:1.5rem;">
+        <div class="card-header"><h2>📅 Upcoming Training Sessions</h2></div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Time</th><th>Trainer</th><th>Focus</th><th>Status</th></tr></thead>
+            <tbody id="member-sessions-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 2: My Profile -->
+    <section id="tab-my-profile" class="tab-pane member-only hidden">
+      <div class="section-card" style="max-width:800px; margin:0 auto;">
+        <div class="card-header">
+          <h2>👤 My Personal Profile</h2>
+          <span class="text-sm text-sky">Live Profile Settings</span>
+        </div>
+        <form id="member-profile-form" class="modal-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name (Official Record)</label>
+              <input type="text" id="prof-full-name" readonly class="form-input" style="opacity:0.7; cursor:not-allowed;">
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="prof-email" readonly class="form-input" style="opacity:0.7; cursor:not-allowed;">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Phone Number *</label>
+              <input type="tel" id="prof-phone" required class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Emergency Contact *</label>
+              <input type="text" id="prof-emergency" required class="form-input" placeholder="e.g. Mary Doe (+1-555-9002)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Residential Address</label>
+            <input type="text" id="prof-address" class="form-input" placeholder="e.g. 742 Evergreen Terrace">
+          </div>
+          <div class="form-group">
+            <label>Fitness Notes &amp; Medical Restrictions</label>
+            <textarea id="prof-notes" class="form-input" rows="3" placeholder="Injuries, medical conditions, goals..."></textarea>
+          </div>
+          <div style="text-align:right; margin-top:1rem;">
+            <button type="submit" class="btn btn-sky">💾 Save Profile Changes</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Feature 3: Book a Session -->
+    <section id="tab-my-sessions" class="tab-pane member-only hidden">
+      <div class="dashboard-two-column">
+        <!-- Booking Form -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>⚡ Book a Session</h2>
+          </div>
+          <form id="member-book-session-form" class="modal-form">
+            <div class="form-group">
+              <label>Select Trainer *</label>
+              <select id="book-trainer-select" required class="form-input">
+                <option value="">-- Choose Trainer --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date *</label>
+              <input type="date" id="book-session-date" required class="form-input">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Start Time *</label>
+                <input type="time" id="book-session-start" required class="form-input" value="10:00">
+              </div>
+              <div class="form-group">
+                <label>End Time *</label>
+                <input type="time" id="book-session-end" required class="form-input" value="11:00">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Session Topic / Target</label>
+              <input type="text" id="book-session-topic" class="form-input" placeholder="e.g. Chest Hypertrophy, Deadlift form">
+            </div>
+            <button type="submit" class="btn btn-sky btn-block">Confirm Booking</button>
+          </form>
+        </div>
+
+        <!-- Booked Sessions List -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>🏋️ My Training Sessions</h2>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Time Slot</th><th>Trainer</th><th>Focus</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="member-all-sessions-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 4: My Workout Plan -->
+    <section id="tab-my-workout" class="tab-pane member-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>💪 My Assigned Workout Routines</h2>
+          <span class="text-sm text-sky">Check off exercises as you complete each set</span>
+        </div>
+        <div id="member-workout-plans-container">
+          <div class="text-muted text-sm" style="padding:1rem;">Loading your workout plan...</div>
+        </div>
+      </div>
+      <div class="section-card" style="margin-top:1.5rem;">
+        <div class="card-header"><h2>📝 Exercise Completion History</h2></div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Date Completed</th><th>Exercise</th><th>Sets Done</th><th>Reps Done</th></tr></thead>
+            <tbody id="member-workout-logs-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 5: Progress Analytics & Goals -->
+    <section id="tab-my-progress" class="tab-pane member-only hidden">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-header"><span class="metric-title">Total Gym Check-Ins</span><span>📋</span></div>
+          <div class="metric-value metric-sky" id="prog-total-checkins">0</div>
+          <div class="metric-subtext">Lifetime visits recorded</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header"><span class="metric-title">Completed Exercises</span><span>💪</span></div>
+          <div class="metric-value metric-white" id="prog-completed-exercises">0</div>
+          <div class="metric-subtext">Logged in workout tracker</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header"><span class="metric-title">Personal Sessions Conducted</span><span>🏋️</span></div>
+          <div class="metric-value metric-sky" id="prog-completed-sessions">0</div>
+          <div class="metric-subtext">With assigned trainers</div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="margin-top:1.5rem;">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Fitness Goals Progress (%)</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-member-goals"></canvas></div>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;" class="dashboard-two-column">
+        <!-- Goals List -->
+        <div class="section-card">
+          <div class="card-header"><h2>🎯 My Fitness Goals</h2></div>
+          <div id="member-goals-container" style="padding:0.5rem 0;"></div>
+        </div>
+
+        <!-- Add Goal Form -->
+        <div class="section-card">
+          <div class="card-header"><h2>➕ Add New Goal</h2></div>
+          <form id="member-add-goal-form" class="modal-form">
+            <div class="form-group">
+              <label>Goal Description *</label>
+              <input type="text" id="goal-text-input" required class="form-input" placeholder="e.g. Bench press 100kg">
+            </div>
+            <div class="form-group">
+              <label>Target Date</label>
+              <input type="date" id="goal-target-date" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Current Progress (%)</label>
+              <input type="number" id="goal-progress-pct" min="0" max="100" value="0" class="form-input">
+            </div>
+            <button type="submit" class="btn btn-sky btn-block">Set Fitness Goal</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 6: Membership & Renewal -->
+    <section id="tab-my-membership" class="tab-pane member-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>⭐ Membership Plans &amp; Renewal Portal</h2>
+          <span class="text-sm text-sky">Instant Renewal Request</span>
+        </div>
+        <div style="margin-bottom:1.5rem;" class="dashboard-two-column">
+          <div style="padding:1.5rem; background:var(--black-elev); border-radius:var(--radius-md); border:1px solid var(--border);">
+            <span class="card-label-small">Current Active Plan</span>
+            <div id="renew-current-plan-name" style="font-size:1.4rem; font-weight:800; color:var(--white); margin:0.3rem 0;">—</div>
+            <div id="renew-current-plan-desc" class="text-sm text-muted">Loading plan details...</div>
+          </div>
+          <div style="padding:1.5rem; background:var(--black-elev); border-radius:var(--radius-md); border:1px solid var(--border);">
+            <span class="card-label-small">Expiry Status</span>
+            <div id="renew-expiry-countdown-big" style="font-size:1.4rem; font-weight:800; color:var(--sky); margin:0.3rem 0;">—</div>
+            <div id="renew-expiry-date-label" class="text-sm text-muted">Calculating...</div>
+          </div>
+        </div>
+
+        <div class="card-header" style="margin-top:1.5rem;"><h3>Available Renewal Packages</h3></div>
+        <div id="member-renewal-plans-grid" class="plans-grid"></div>
+
+        <div style="margin-top:2rem; padding:1.5rem; background:var(--black-elev); border-radius:var(--radius-md); border:1px solid var(--sky);">
+          <h3>Request Plan Renewal</h3>
+          <p class="text-sm text-muted" style="margin:0.4rem 0 1rem;">Select a plan to submit a one-click renewal request to front desk reception.</p>
+          <form id="member-renewal-request-form" style="display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end;">
+            <div class="form-group" style="flex:1; min-width:240px; margin-bottom:0;">
+              <label>Select Plan to Renew *</label>
+              <select id="renewal-select-plan" required class="form-input"></select>
+            </div>
+            <div class="form-group" style="flex:2; min-width:240px; margin-bottom:0;">
+              <label>Special Instructions / Notes</label>
+              <input type="text" id="renewal-notes" class="form-input" placeholder="e.g. Will pay in cash at front desk tomorrow">
+            </div>
+            <button type="submit" class="btn btn-sky" style="height:42px;">Submit Renewal Request</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Member attendance records -->
+    <section id="tab-my-attendance" class="tab-pane member-only hidden">
+      <div class="section-card">
+        <div class="card-header"><h2>📋 Attendance Records</h2></div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Check-In Timestamp</th><th>Membership Status</th><th>Status Verification</th></tr></thead>
+            <tbody id="member-attendance-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 9: Payment Receipts (with printable view) -->
+    <section id="tab-my-payments" class="tab-pane member-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>💳 Payment History &amp; Official Receipts</h2>
+          <span class="text-sm text-sky">Verified Supabase Billing Records</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Receipt #</th><th>Date</th><th>Plan</th><th>Amount</th><th>Method</th><th>Type</th><th>Receipt</th></tr></thead>
+            <tbody id="member-payments-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 10: Notifications Center -->
+    <section id="tab-my-notifications" class="tab-pane member-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>🔔 Notifications Center</h2>
+          <span class="text-sm text-muted">Reminders, booking confirmations &amp; gym notices</span>
+        </div>
+        <div id="member-notifications-container" style="padding:1rem 0;">
+          <div class="text-muted text-sm">No new notifications.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 11: Support Center -->
+    <section id="tab-my-support" class="tab-pane member-only hidden">
+      <div class="dashboard-two-column">
+        <!-- Ticket Form -->
+        <div class="section-card">
+          <div class="card-header"><h2>💬 Open Support Ticket</h2></div>
+          <form id="member-support-form" class="modal-form">
+            <div class="form-group">
+              <label>Subject *</label>
+              <input type="text" id="ticket-subject" required class="form-input" placeholder="e.g. Locker assignment issue">
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="ticket-category" required class="form-input">
+                <option value="Membership">Membership &amp; Plans</option>
+                <option value="Personal Training">Personal Training</option>
+                <option value="Billing & Payments">Billing &amp; Payments</option>
+                <option value="Gym Equipment">Gym Facilities &amp; Equipment</option>
+                <option value="General Inquiry">General Inquiry</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Message *</label>
+              <textarea id="ticket-message" required class="form-input" rows="4" placeholder="Detail your query or feedback..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-sky btn-block">Submit Ticket</button>
+          </form>
+        </div>
+
+        <!-- Ticket List -->
+        <div class="section-card">
+          <div class="card-header"><h2>📋 My Support Tickets &amp; Replies</h2></div>
+          <div id="member-tickets-container" style="padding:0.5rem 0;">
+            <div class="text-muted text-sm">No support tickets found.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRAINER PORTAL (10 FULL FEATURES) ==================== -->
+
+    <!-- Feature 1: Trainer Overview & Attendance Verification -->
+    <section id="tab-trainer-overview" class="tab-pane trainer-only hidden">
+      <div class="metrics-grid" id="trainer-kpi-grid"></div>
+
+      <!-- Trainer Dynamic Analytics Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Session Outcomes Breakdown</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-trainer-sessions-status"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Sessions per Assigned Trainee</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-trainer-trainee-load"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Training Sessions Timeline</h3>
+            <span class="chart-badge">Live Data</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-trainer-timeline"></canvas></div>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;" class="dashboard-two-column">
+        <!-- Upcoming Sessions -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>📅 Today's Upcoming Sessions</h2>
+            <button class="btn btn-sky btn-sm" onclick="activateTab('trainer-sessions')">Manage Schedule</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Time</th><th>Member</th><th>Focus</th><th>Status</th><th>Verify</th></tr></thead>
+              <tbody id="trainer-upcoming-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Quick Attendance Verification Box -->
+        <div class="section-card">
+          <div class="card-header"><h2>⚡ Attendance Verification</h2></div>
+          <p class="text-sm text-muted" style="margin-bottom:1rem;">Verify trainee session attendance and record check-in into the gym register.</p>
+          <div id="trainer-verify-quick-list">
+            <div class="text-muted text-sm">No pending sessions awaiting verification.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-trainer-profile" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>👤 My Trainer Profile</h2>
+          <span class="text-sm text-sky">Your registered account details</span>
+        </div>
+        <div class="profile-details-grid">
+          <div><span class="profile-detail-label">Full name</span><strong id="trainer-profile-name">—</strong></div>
+          <div><span class="profile-detail-label">Email</span><strong id="trainer-profile-email">—</strong></div>
+          <div><span class="profile-detail-label">Phone</span><strong id="trainer-profile-phone">—</strong></div>
+          <div><span class="profile-detail-label">Specialization</span><strong id="trainer-profile-specialization">—</strong></div>
+          <div><span class="profile-detail-label">Availability</span><strong id="trainer-profile-availability">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-trainer-attendance" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>📋 Training Attendance</h2>
+          <span class="text-sm text-sky">Verify scheduled sessions and review outcomes</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Time</th><th>Member</th><th>Focus</th><th>Status</th><th>Attendance</th></tr></thead>
+            <tbody id="trainer-attendance-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 2: My Members -->
+    <section id="tab-trainer-members" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>👥 My Assigned Members</h2>
+          <span class="text-sm text-sky">Live trainee directory</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Member</th><th>Email</th><th>Phone</th><th>Plan Expiry</th><th>Goal</th><th>Attendance</th><th>Action</th></tr></thead>
+            <tbody id="trainer-members-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 3: Workout Plan Creator -->
+    <section id="tab-trainer-workout-creator" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>💪 Custom Workout Plan Creator</h2>
+          <span class="text-sm text-sky">Assign targeted routines to trainees</span>
+        </div>
+        <form id="trainer-create-plan-form" class="modal-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Select Member *</label>
+              <select id="wplan-member-select" required class="form-input"></select>
+            </div>
+            <div class="form-group">
+              <label>Routine Title *</label>
+              <input type="text" id="wplan-title" required class="form-input" placeholder="e.g. 4-Week Hypertrophy Split">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Target Goal</label>
+              <input type="text" id="wplan-goal" class="form-input" placeholder="e.g. Strength &amp; Posterior Chain Power">
+            </div>
+            <div class="form-group">
+              <label>Trainer Notes / Instructions</label>
+              <input type="text" id="wplan-notes" class="form-input" placeholder="e.g. Focus on tempo and rest 60s between sets">
+            </div>
+          </div>
+
+          <!-- Dynamic Exercise Items -->
+          <div class="card-header" style="margin-top:1.5rem; justify-content:space-between;">
+            <h3>Exercises in Routine</h3>
+            <button type="button" class="btn btn-sky-outline btn-sm" id="btn-add-exercise-row">+ Add Exercise Row</button>
+          </div>
+          <div id="wplan-exercises-container" style="margin-bottom:1.5rem;"></div>
+
+          <div style="text-align:right;">
+            <button type="submit" class="btn btn-sky">💾 Save &amp; Assign Routine to Member</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Feature 4: Session Management -->
+    <section id="tab-trainer-sessions" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>📅 Training Session Management</h2>
+          <button class="btn btn-sky btn-sm" id="btn-trainer-add-session">+ Schedule Session</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Time Slot</th><th>Member</th><th>Focus</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="trainer-all-sessions-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 5: Member Progress Tracking -->
+    <section id="tab-trainer-progress" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>📊 Trainee Progress Inspector</h2>
+          <div style="display:flex; gap:0.75rem; align-items:center;">
+            <label class="text-sm text-muted">Select Member:</label>
+            <select id="trainer-inspect-member-select" class="form-input" style="width:220px;"></select>
+          </div>
+        </div>
+        <div id="trainer-trainee-progress-details" style="padding:1rem 0;">
+          <div class="text-muted text-sm">Select a member to view their performance statistics.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 6: Availability Manager -->
+    <section id="tab-trainer-availability" class="tab-pane trainer-only hidden">
+      <div class="section-card" style="max-width:800px; margin:0 auto;">
+        <div class="card-header">
+          <h2>⏰ Weekly Working Hours &amp; Availability</h2>
+          <span class="text-sm text-sky">Prevents Booking Collisions</span>
+        </div>
+        <form id="trainer-availability-form" class="modal-form">
+          <div id="availability-slots-container"></div>
+          <div style="text-align:right; margin-top:1.5rem;">
+            <button type="submit" class="btn btn-sky">💾 Save Weekly Availability</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Feature 7: Workout Library -->
+    <section id="tab-trainer-library" class="tab-pane trainer-only hidden">
+      <div class="dashboard-two-column">
+        <!-- Library List -->
+        <div class="section-card">
+          <div class="card-header">
+            <h2>📚 Reusable Exercise Library</h2>
+            <div style="display:flex; gap:0.5rem;">
+              <button class="filter-pill active" data-ex-filter="ALL">All</button>
+              <button class="filter-pill" data-ex-filter="Chest">Chest</button>
+              <button class="filter-pill" data-ex-filter="Back">Back</button>
+              <button class="filter-pill" data-ex-filter="Legs">Legs</button>
+              <button class="filter-pill" data-ex-filter="Shoulders">Shoulders</button>
+              <button class="filter-pill" data-ex-filter="Core">Core</button>
+            </div>
+          </div>
+          <div id="exercise-library-container" style="padding:0.5rem 0;"></div>
+        </div>
+
+        <!-- Add Exercise Form -->
+        <div class="section-card">
+          <div class="card-header"><h2>➕ Add Exercise</h2></div>
+          <form id="trainer-add-exercise-form" class="modal-form">
+            <div class="form-group">
+              <label>Exercise Name *</label>
+              <input type="text" id="lib-ex-name" required class="form-input" placeholder="e.g. Bulgarian Split Squat">
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="lib-ex-category" required class="form-input">
+                <option value="Chest">Chest</option>
+                <option value="Back">Back</option>
+                <option value="Legs">Legs</option>
+                <option value="Shoulders">Shoulders</option>
+                <option value="Core">Core</option>
+                <option value="Cardio">Cardio</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Default Sets</label>
+                <input type="number" id="lib-ex-sets" value="3" min="1" class="form-input">
+              </div>
+              <div class="form-group">
+                <label>Default Reps</label>
+                <input type="number" id="lib-ex-reps" value="10" min="1" class="form-input">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Execution Instructions</label>
+              <textarea id="lib-ex-instructions" class="form-input" rows="3" placeholder="Form cues, posture, breathing..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-sky btn-block">Add to Library</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 8: Announcements -->
+    <section id="tab-trainer-announcements" class="tab-pane trainer-only hidden">
+      <div class="dashboard-two-column">
+        <!-- Compose Announcement -->
+        <div class="section-card">
+          <div class="card-header"><h2>📢 Broadcast Update</h2></div>
+          <form id="trainer-announcement-form" class="modal-form">
+            <div class="form-group">
+              <label>Subject / Title *</label>
+              <input type="text" id="ann-title" required class="form-input" placeholder="e.g. Holiday Schedule &amp; Nutrition Seminar">
+            </div>
+            <div class="form-group">
+              <label>Message Content *</label>
+              <textarea id="ann-message" required class="form-input" rows="5" placeholder="Write message to send to all your assigned trainees..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-sky btn-block">Broadcast to Trainees</button>
+          </form>
+        </div>
+
+        <!-- Sent Announcements -->
+        <div class="section-card">
+          <div class="card-header"><h2>📜 Past Broadcasts</h2></div>
+          <div id="trainer-announcements-container" style="padding:0.5rem 0;">
+            <div class="text-muted text-sm">No announcements broadcast yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 9: Session History & Feedback -->
+    <section id="tab-trainer-history" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>📜 Completed &amp; Archived Session Records</h2>
+          <span class="text-sm text-sky">Historical Audit Trail</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Member</th><th>Time</th><th>Topic / Focus</th><th>Status</th></tr></thead>
+            <tbody id="trainer-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 10: Notifications -->
+    <section id="tab-trainer-notifications" class="tab-pane trainer-only hidden">
+      <div class="section-card">
+        <div class="card-header">
+          <h2>🔔 Trainer Notifications</h2>
+          <span class="text-sm text-muted">Booking requests and member assignments</span>
+        </div>
+        <div id="trainer-notifications-container" style="padding:1rem 0;">
+          <div class="text-muted text-sm">No new notifications.</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- QUICK CHECK-IN MODAL -->
+  <div id="checkin-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>⚡ Member Check-In</h3>
+        <button class="modal-close" data-close="checkin-modal">&times;</button>
+      </div>
+      <form id="checkin-form">
+        <div class="form-group">
+          <label>Select Member *</label>
+          <select id="checkin-member-select" required class="form-input">
+            <option value="">-- Choose Member --</option>
+          </select>
+        </div>
+        <div id="checkin-result-box" class="checkin-result-box hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="checkin-modal">Close</button>
+          <button type="submit" class="btn btn-sky">Verify &amp; Check-In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ENROLL MEMBER MODAL -->
+  <div id="member-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="member-modal-title">Enroll New Gym Member</h3>
+        <button class="modal-close" data-close="member-modal">&times;</button>
+      </div>
+      <form id="member-form">
+        <input type="hidden" id="member-edit-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" id="member-name" required class="form-input" placeholder="e.g. Alex Morgan">
+          </div>
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" id="member-email" required class="form-input" placeholder="e.g. alex@example.com">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="member-phone" required class="form-input" placeholder="+1-555-0199">
+          </div>
+          <div class="form-group">
+            <label>Emergency Contact</label>
+            <input type="text" id="member-emergency" class="form-input" placeholder="Name &amp; Phone">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" id="member-address" class="form-input" placeholder="124 Main Street">
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Membership Plan *</label>
+            <select id="member-plan" class="form-input"><option value="">-- Select Plan --</option></select>
+          </div>
+          <div class="form-group">
+            <label>Assign Trainer (Optional)</label>
+            <select id="member-trainer" class="form-input"><option value="">-- No Trainer --</option></select>
+          </div>
+        </div>
+        <div class="form-grid" id="enrollment-payment-fields">
+          <div class="form-group">
+            <label>Initial Payment ($)</label>
+            <input type="number" id="member-initial-payment" step="0.01" class="form-input" placeholder="Plan Price">
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="member-payment-method" class="form-input">
+              <option value="Card">Credit/Debit Card</option>
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI / Digital</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Member Notes / Fitness Goals</label>
+          <textarea id="member-notes" rows="2" class="form-textarea" placeholder="e.g. Aiming for fat loss."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="member-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky" id="btn-save-member">Complete Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DEDICATED REGISTRATION SUCCESS SCREEN (SHOWING GENERATED CREDENTIALS) -->
+  <div id="registration-success-modal" class="modal-overlay">
+    <div class="modal-card modal-credentials">
+      <div class="success-screen-header">
+        <div class="success-icon-badge">⚡</div>
+        <h2>Member Registered Successfully!</h2>
+        <p class="success-screen-subtitle">Account created and synced with live database</p>
+      </div>
+
+      <div class="success-member-summary">
+        <div>
+          <span class="summary-label">Member Name</span>
+          <strong id="success-member-name" class="summary-val">—</strong>
+        </div>
+        <div>
+          <span class="summary-label">Email Address</span>
+          <span id="success-member-email" class="summary-val font-mono">—</span>
+        </div>
+      </div>
+
+      <div class="credentials-display-card">
+        <div class="cred-banner">
+          ⚠️ <strong>Immediate Action Required:</strong> Provide these login credentials to the member now. The password is encrypted in the database and cannot be retrieved later.
+        </div>
+
+        <div class="cred-field-group">
+          <label>Member Login ID</label>
+          <div class="cred-input-row">
+            <span class="cred-code-val" id="disp-login-id">FZ-MEM-000</span>
+            <button type="button" class="btn-copy" onclick="copyCredential('disp-login-id', this)">
+              <span>📋</span> Copy ID
+            </button>
+          </div>
+        </div>
+
+        <div class="cred-field-group">
+          <label>Generated Secure Password</label>
+          <div class="cred-input-row">
+            <span class="cred-code-val font-mono" id="disp-password">••••••••••••</span>
+            <button type="button" class="btn-copy" onclick="copyCredential('disp-password', this)">
+              <span>📋</span> Copy Password
+            </button>
+          </div>
+        </div>
+
+        <div class="cred-actions-row">
+          <button type="button" class="btn btn-sky-outline btn-block" onclick="copyAllCredentials(this)">
+            📋 Copy Both (ID &amp; Password)
+          </button>
+        </div>
+      </div>
+
+      <div class="success-screen-footer">
+        <button type="button" class="btn btn-secondary" data-close="registration-success-modal">Done / Close</button>
+        <a href="login.html?portal=member" target="_blank" class="btn btn-sky">
+          🚀 Open Member Portal →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORD PAYMENT MODAL -->
+  <div id="payment-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>💳 Collect Fee &amp; Renew Membership</h3>
+        <button class="modal-close" data-close="payment-modal">&times;</button>
+      </div>
+      <form id="payment-form">
+        <div class="form-group">
+          <label>Member *</label>
+          <select id="pay-member-select" required class="form-input"><option value="">-- Choose Member --</option></select>
+        </div>
+        <div class="form-group">
+          <label>Plan *</label>
+          <select id="pay-plan-select" required class="form-input"><option value="">-- Choose Plan --</option></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount ($) *</label>
+            <input type="number" id="pay-amount" required step="0.01" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Payment Method *</label>
+            <select id="pay-method" required class="form-input">
+              <option value="Card">Card</option>
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="pay-renew-checkbox" checked>
+            <span>Automatically extend member expiry date</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="pay-notes" class="form-input" placeholder="e.g. Renewal collected at reception">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="payment-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOOK SESSION MODAL -->
+  <div id="session-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>🏋️ Schedule Training Session</h3>
+        <button class="modal-close" data-close="session-modal">&times;</button>
+      </div>
+      <form id="session-form">
+        <div class="form-group">
+          <label>Trainer *</label>
+          <select id="session-trainer-select" required class="form-input"><option value="">-- Select Trainer --</option></select>
+        </div>
+        <div class="form-group">
+          <label>Member *</label>
+          <select id="session-member-select" required class="form-input"><option value="">-- Select Member --</option></select>
+        </div>
+        <div class="form-group">
+          <label>Session Date *</label>
+          <input type="date" id="session-date" required class="form-input">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Time *</label>
+            <input type="time" id="session-start" required class="form-input" value="09:00">
+          </div>
+          <div class="form-group">
+            <label>End Time *</label>
+            <input type="time" id="session-end" required class="form-input" value="10:00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Workout Topic / Focus</label>
+          <input type="text" id="session-topic" class="form-input" placeholder="e.g. Squat biomechanics">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="session-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky">Confirm Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE / EDIT PLAN MODAL -->
+  <div id="plan-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="plan-modal-title">Create Membership Plan</h3>
+        <button class="modal-close" data-close="plan-modal">&times;</button>
+      </div>
+      <form id="plan-form">
+        <input type="hidden" id="plan-edit-id">
+        <div class="form-group">
+          <label>Plan Name *</label>
+          <input type="text" id="plan-name-input" required class="form-input" placeholder="e.g. VIP Quarterly Pass">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price ($) *</label>
+            <input type="number" id="plan-price-input" required step="0.01" min="0" class="form-input" placeholder="120.00">
+          </div>
+          <div class="form-group">
+            <label>Duration (Days) *</label>
+            <input type="number" id="plan-duration-input" required min="1" class="form-input" placeholder="90">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="plan-desc-input" class="form-input" rows="3" placeholder="Includes full gym access, lockers, free coaching..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="plan-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky" id="btn-save-plan">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- REGISTER / EDIT TRAINER MODAL -->
+  <div id="trainer-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="trainer-modal-title">Register New Gym Trainer</h3>
+        <button class="modal-close" data-close="trainer-modal">&times;</button>
+      </div>
+      <form id="trainer-form">
+        <input type="hidden" id="trainer-edit-id">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="trainer-name-input" required class="form-input" placeholder="e.g. Alexander Vance">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" id="trainer-email-input" required class="form-input" placeholder="alex@fitzone.com">
+          </div>
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="trainer-phone-input" required class="form-input" placeholder="+1-555-0188">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Specialization *</label>
+          <input type="text" id="trainer-spec-input" required class="form-input" placeholder="e.g. Strength &amp; Conditioning, Hypertrophy">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="trainer-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky" id="btn-save-trainer">Register Trainer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DEDICATED TRAINER REGISTRATION SUCCESS SCREEN -->
+  <div id="trainer-success-modal" class="modal-overlay">
+    <div class="modal-card modal-credentials">
+      <div class="success-screen-header">
+        <div class="success-icon-badge">⚡</div>
+        <h2>Trainer Registered Successfully!</h2>
+        <p class="success-screen-subtitle">Account created &amp; synced with live Supabase database</p>
+      </div>
+
+      <div class="success-member-summary">
+        <div>
+          <span class="summary-label">Trainer Name</span>
+          <strong id="success-trainer-name" class="summary-val">—</strong>
+        </div>
+        <div>
+          <span class="summary-label">Email Address</span>
+          <span id="success-trainer-email" class="summary-val font-mono">—</span>
+        </div>
+      </div>
+
+      <div class="credentials-display-card">
+        <div class="cred-banner">
+          ⚠️ <strong>Immediate Action Required:</strong> Provide these login credentials to the trainer now. Passwords are encrypted via bcrypt in the database and cannot be retrieved later.
+        </div>
+
+        <div class="cred-field-group">
+          <label>Trainer Login ID</label>
+          <div class="cred-input-row">
+            <span class="cred-code-val" id="disp-trainer-login-id">FZ-TRN-000</span>
+            <button type="button" class="btn-copy" onclick="copyCredential('disp-trainer-login-id', this)">
+              <span>📋</span> Copy ID
+            </button>
+          </div>
+        </div>
+
+        <div class="cred-field-group">
+          <label>Generated Secure Password</label>
+          <div class="cred-input-row">
+            <span class="cred-code-val font-mono" id="disp-trainer-password">••••••••••••</span>
+            <button type="button" class="btn-copy" onclick="copyCredential('disp-trainer-password', this)">
+              <span>📋</span> Copy Password
+            </button>
+          </div>
+        </div>
+
+        <div class="cred-actions-row">
+          <button type="button" class="btn btn-sky-outline btn-block" onclick="copyTrainerCredentials(this)">
+            📋 Copy Both (ID &amp; Password)
+          </button>
+        </div>
+      </div>
+
+      <div class="success-screen-footer">
+        <button type="button" class="btn btn-secondary" data-close="trainer-success-modal">Done / Close</button>
+        <a href="login.html?portal=trainer" target="_blank" class="btn btn-sky">
+          🚀 Open Trainer Portal →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE PAYMENT RECEIPT MODAL -->
+  <div id="receipt-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>🧾 Official Fee Receipt</h3>
+        <button class="modal-close" data-close="receipt-modal">&times;</button>
+      </div>
+      <div id="receipt-print-area" class="receipt-paper">
+        <div class="receipt-header-row">
+          <div>
+            <div class="receipt-brand-name">⚡ FitTrack <span>FitZone</span></div>
+            <div class="text-sm text-muted">Gym Membership &amp; Fee Management</div>
+          </div>
+          <div class="receipt-meta-box">
+            <div class="font-bold text-sky" id="rcpt-num">FZ-REC-000</div>
+            <div id="rcpt-date">—</div>
+          </div>
+        </div>
+
+        <div style="margin:1rem 0; font-size:0.88rem; line-height:1.8;">
+          <div style="display:flex; justify-content:space-between;"><span class="text-muted">Member Name:</span> <strong id="rcpt-member-name">—</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span class="text-muted">Membership Plan:</span> <span id="rcpt-plan-name" class="font-bold text-sky">—</span></div>
+          <div style="display:flex; justify-content:space-between;"><span class="text-muted">Payment Method:</span> <span id="rcpt-method">—</span></div>
+          <div style="display:flex; justify-content:space-between;"><span class="text-muted">Payment Type:</span> <span id="rcpt-type">—</span></div>
+          <div style="display:flex; justify-content:space-between;"><span class="text-muted">Status:</span> <span class="badge-status badge-active">PAID IN FULL</span></div>
+        </div>
+
+        <div class="receipt-amount-banner">
+          <div class="amount-label">Amount Paid</div>
+          <div class="amount-num" id="rcpt-amount">$0.00</div>
+        </div>
+
+        <div style="text-align:center; font-size:0.75rem; color:var(--white-muted); border-top:1px dashed var(--border); padding-top:1rem;">
+          Thank you for training with FitZone Gym! Keep this official receipt for your records.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="receipt-modal">Close</button>
+        <button type="button" class="btn btn-sky" onclick="printReceiptArea()">🖨️ Print / Download Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAINER SESSION STATUS & NOTES MODAL -->
+  <div id="session-status-modal" class="modal-overlay">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>📝 Session Update &amp; Notes</h3>
+        <button class="modal-close" data-close="session-status-modal">&times;</button>
+      </div>
+      <form id="session-status-form">
+        <input type="hidden" id="status-session-id">
+        <div class="form-group">
+          <label>Status *</label>
+          <select id="status-select" required class="form-input">
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Scheduled">Scheduled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Session Notes &amp; Trainee Feedback</label>
+          <textarea id="status-notes" class="form-input" rows="4" placeholder="Performance, weights lifted, form cues..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="session-status-modal">Cancel</button>
+          <button type="submit" class="btn btn-sky">Save Session Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js?v=4.9"></script>
+</body>
+</html>

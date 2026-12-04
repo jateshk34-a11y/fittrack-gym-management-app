@@ -1,0 +1,25 @@
+# Environment files
+.env
+.env*.local
+**/.env
+**/.env.*
+!/.env.example
+!**/.env.example
+
+# Local databases and credentials
+*.db
+*.sqlite
+*.sqlite3
+/FitZone Gym — Trainer Login Credent.txt
+
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# IDE and OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
